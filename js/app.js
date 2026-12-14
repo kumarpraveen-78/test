@@ -860,8 +860,6 @@
     dom.offersGrid.addEventListener('click', (e) => {
       const btn = e.target.closest('.js-open-booking');
       if (!btn) return;
-      showThumbsUpPop(btn);
-      showToast('👍 Select a time slot to book this session!', 'info');
       openBookingModal(btn.dataset.offerId);
     });
 
