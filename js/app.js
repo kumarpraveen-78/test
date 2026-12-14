@@ -140,6 +140,17 @@
     return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
   }
 
+  function formatCredits(amount) {
+    const num = Number(amount);
+    return `${num} credit${Math.abs(num) === 1 ? '' : 's'}`;
+  }
+
+  function formatSignedCredits(amount) {
+    const num = Number(amount);
+    const sign = num > 0 ? '+' : '';
+    return `${sign}${num} credit${Math.abs(num) === 1 ? '' : 's'}`;
+  }
+
   function showToast(message, type) {
     const variant = type || 'info';
     const toast = document.createElement('div');
@@ -184,7 +195,7 @@
     dom.memberSwitcher.innerHTML = '';
     state.members.forEach((member) => {
       const bal = Store.getMemberBalance(state, member.id);
-      const option = new Option(`${member.name} (${bal} cr)`, member.id);
+      const option = new Option(`${member.name} (${formatCredits(bal)})`, member.id);
       if (member.id === active.id) option.selected = true;
       dom.memberSwitcher.appendChild(option);
     });
@@ -204,7 +215,7 @@
     dom.heroStats.innerHTML = `
       <div class="stat-tile">
         <div class="stat-tile-label">Active Wallet</div>
-        <div class="stat-tile-value mono-text">${balance} cr</div>
+        <div class="stat-tile-value mono-text">${formatCredits(balance)}</div>
         <div class="stat-tile-sub">${escapeHtml(active.name)}</div>
       </div>
       <div class="stat-tile">
@@ -232,7 +243,7 @@
     const mentorIncomingCount = state.bookings.filter((b) => b.mentorId === active.id).length;
 
     dom.countMarketplace.textContent = String(state.offers.length);
-    dom.countWallet.textContent = `${balance} cr`;
+    dom.countWallet.textContent = formatCredits(balance);
     dom.countSessions.textContent = String(learnerCount);
     dom.countMentor.textContent = String(mentorIncomingCount);
   }
@@ -340,31 +351,31 @@
     dom.walletOverview.innerHTML = `
       <div class="balance-hero">
         <div class="balance-hero-label">Available Time Credits</div>
-        <div class="balance-hero-value" id="walletBalanceValue">${computedBalance} cr</div>
+        <div class="balance-hero-value" id="walletBalanceValue">${formatCredits(computedBalance)}</div>
         <div class="balance-hero-sub">Account holder: ${escapeHtml(active.name)}</div>
       </div>
 
       <div class="stat-tile">
         <div class="stat-tile-label">Total Credits In</div>
-        <div class="stat-tile-value mono-text" style="color: var(--success);">+${totalEarned + totalRefunded} cr</div>
+        <div class="stat-tile-value mono-text" style="color: var(--success);">${formatSignedCredits(totalEarned + totalRefunded)}</div>
         <div class="stat-tile-sub">Welcome + Earnings + Refunds</div>
       </div>
 
       <div class="stat-tile">
         <div class="stat-tile-label">Total Spent</div>
-        <div class="stat-tile-value mono-text" style="color: var(--danger);">-${totalSpent} cr</div>
+        <div class="stat-tile-value mono-text" style="color: var(--danger);">${totalSpent > 0 ? '-' : ''}${formatCredits(totalSpent)}</div>
         <div class="stat-tile-sub">Across all session bookings</div>
       </div>
 
       <div class="stat-tile">
         <div class="stat-tile-label">Held in Escrow</div>
-        <div class="stat-tile-value mono-text">${escrowCredits} cr</div>
+        <div class="stat-tile-value mono-text">${formatCredits(escrowCredits)}</div>
         <div class="stat-tile-sub">Released upon completion</div>
       </div>
     `;
 
     const sumCheck = ledger.reduce((acc, e) => acc + e.amount, 0);
-    dom.ledgerChecksumBadge.textContent = `Sum Verified: ${sumCheck} cr = Balance (${computedBalance} cr)`;
+    dom.ledgerChecksumBadge.textContent = `Sum Verified: ${formatCredits(sumCheck)} = Balance (${formatCredits(computedBalance)})`;
 
     if (ledger.length === 0) {
       dom.ledgerTableBody.innerHTML = `
@@ -380,7 +391,6 @@
     dom.ledgerTableBody.innerHTML = ledger
       .map((entry) => {
         const signClass = entry.amount > 0 ? 'amount-pos' : entry.amount < 0 ? 'amount-neg' : 'amount-zero';
-        const signText = entry.amount > 0 ? `+${entry.amount}` : `${entry.amount}`;
         const detail =
           entry.offerTitle && entry.offerTitle !== entry.description
             ? `<strong>${escapeHtml(entry.offerTitle)}</strong> &mdash; <span style="color: var(--text-secondary);">${escapeHtml(entry.description)}</span>`
@@ -392,8 +402,8 @@
             <td><span class="tx-badge tx-${escapeHtml(entry.type)}">${escapeHtml(entry.type)}</span></td>
             <td>${detail}</td>
             <td class="mono-text">${entry.bookingId ? escapeHtml(entry.bookingId) : '&mdash;'}</td>
-            <td class="text-right ${signClass}">${signText} cr</td>
-            <td class="text-right mono-text">${entry.runningBalance} cr</td>
+            <td class="text-right ${signClass}">${formatSignedCredits(entry.amount)}</td>
+            <td class="text-right mono-text">${formatCredits(entry.runningBalance)}</td>
           </tr>
         `;
       })
@@ -435,8 +445,8 @@
         if (booking.status === 'Booked') {
           const { isFullRefund, refundAmount } = Store.calculateCancellationRefund(booking, now);
           const hint = isFullRefund
-            ? `&ge; 2h notice: 100% refund (+${refundAmount} cr)`
-            : `&lt; 2h notice: 50% refund (+${refundAmount} cr)`;
+            ? `&ge; 2h notice: 100% refund (${formatSignedCredits(refundAmount)})`
+            : `&lt; 2h notice: 50% refund (${formatSignedCredits(refundAmount)})`;
 
           rightControl = `
             <div class="session-actions">
@@ -474,7 +484,7 @@
         } else {
           rightControl = `
             <div class="session-actions">
-              <span class="refund-hint">Refunded ${booking.refundAmount !== null ? booking.refundAmount : 0} cr</span>
+              <span class="refund-hint">Refunded ${formatCredits(booking.refundAmount !== null ? booking.refundAmount : 0)}</span>
             </div>
           `;
         }
@@ -485,7 +495,7 @@
               <div class="session-top-row">
                 <span class="booking-id-tag">${escapeHtml(booking.id)}</span>
                 <span class="status-badge status-${escapeHtml(booking.status)}">${escapeHtml(booking.status)}</span>
-                <span class="mono-pill">${booking.creditCost} cr</span>
+                <span class="mono-pill">${formatCredits(booking.creditCost)}</span>
               </div>
               <h3 class="session-title">${escapeHtml(booking.offerTitle)}</h3>
               <div class="session-meta">
@@ -557,7 +567,7 @@
           } else if (booking.status === 'Completed') {
             actionHtml = `
               <div class="session-actions">
-                <span class="mono-pill" style="color: var(--success);">+${booking.creditCost} cr paid</span>
+                <span class="mono-pill" style="color: var(--success);">${formatSignedCredits(booking.creditCost)} paid</span>
               </div>
             `;
           } else {
@@ -574,7 +584,7 @@
                 <div class="session-top-row">
                   <span class="booking-id-tag">${escapeHtml(booking.id)}</span>
                   <span class="status-badge status-${escapeHtml(booking.status)}">${escapeHtml(booking.status)}</span>
-                  <span class="mono-pill">${booking.creditCost} cr</span>
+                  <span class="mono-pill">${formatCredits(booking.creditCost)}</span>
                 </div>
                 <div style="font-weight: 700; margin-bottom: 4px;">${escapeHtml(booking.offerTitle)}</div>
                 <div class="session-meta">
@@ -613,7 +623,7 @@
                   <span>${escapeHtml(offer.category)}</span>
                   <span>${escapeHtml(offer.level)}</span>
                   <span>${offer.duration} min</span>
-                  <span>${offer.creditCost} cr</span>
+                  <span>${formatCredits(offer.creditCost)}</span>
                   <span>${ratingLabel}</span>
                 </div>
               </div>
@@ -646,7 +656,7 @@
 
     dom.modalLearnerStrip.innerHTML = `
       <span>Booking as: <strong>${escapeHtml(active.name)}</strong></span>
-      <span>Balance: <strong class="mono-text">${balance} cr</strong></span>
+      <span>Balance: <strong class="mono-text">${formatCredits(balance)}</strong></span>
       <span>Active: <strong class="mono-text">${activeBookings.length} / ${Store.MAX_ACTIVE_BOOKINGS}</strong></span>
     `;
 
