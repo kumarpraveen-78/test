@@ -168,6 +168,21 @@
     setTimeout(remove, 4600);
   }
 
+  function showThumbsUpPop(anchorEl) {
+    if (!anchorEl) return;
+    const rect = anchorEl.getBoundingClientRect();
+    const pop = document.createElement('span');
+    pop.className = 'thumbs-up-pop';
+    pop.setAttribute('aria-hidden', 'true');
+    pop.textContent = '👍';
+    pop.style.left = `${rect.left + rect.width / 2}px`;
+    pop.style.top = `${rect.top}px`;
+    document.body.appendChild(pop);
+    setTimeout(() => {
+      if (pop.parentNode) pop.parentNode.removeChild(pop);
+    }, 950);
+  }
+
   function applyTheme(theme) {
     const resolved = theme === 'dark' ? 'dark' : 'light';
     document.documentElement.setAttribute('data-theme', resolved);
@@ -845,6 +860,8 @@
     dom.offersGrid.addEventListener('click', (e) => {
       const btn = e.target.closest('.js-open-booking');
       if (!btn) return;
+      showThumbsUpPop(btn);
+      showToast('👍 Select a time slot to book this session!', 'info');
       openBookingModal(btn.dataset.offerId);
     });
 
@@ -883,10 +900,11 @@
       state = res.state;
       Store.saveState(state);
       dom.bookingModalError.hidden = true;
-      dom.bookingModalSuccess.textContent = res.message;
+      dom.bookingModalSuccess.textContent = `👍 ${res.message}`;
       dom.bookingModalSuccess.hidden = false;
       renderAll();
-      showToast(res.message, 'success');
+      showThumbsUpPop(dom.confirmBookingBtn);
+      showToast(`👍 ${res.message}`, 'success');
     });
 
     dom.closeBookingModalBtn.addEventListener('click', closeBookingModal);

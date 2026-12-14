@@ -1400,6 +1400,31 @@ body {
   to { opacity: 1; transform: translateY(0); }
 }
 
+.thumbs-up-pop {
+  position: fixed;
+  z-index: 90;
+  pointer-events: none;
+  font-size: 2rem;
+  line-height: 1;
+  transform: translate(-50%, -50%) scale(0.6);
+  animation: thumbsUpFloat 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes thumbsUpFloat {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -20%) scale(0.6);
+  }
+  25% {
+    opacity: 1;
+    transform: translate(-50%, -70%) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -160%) scale(1);
+  }
+}
+
 /* Footer */
 .app-footer {
   border-top: 1px solid var(--border-color);
