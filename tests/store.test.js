@@ -269,6 +269,31 @@ function runTests() {
     assert.ok(csv.includes('Welcome Bonus'));
   }
 
+  // 7. Edge Cases: Corrupted localStorage Recovery & Cancelling Completed Booking
+  {
+    const backing = new Map([[Store.STORAGE_KEY, '{bad_json']]);
+    const mockStorage = {
+      getItem: (k) => (backing.has(k) ? backing.get(k) : null),
+      setItem: (k, v) => backing.set(k, String(v)),
+      removeItem: (k) => backing.delete(k)
+    };
+
+    const recovered = Store.loadState(mockStorage);
+    assert.strictEqual(recovered.members.length, 5, 'Should recover 5 members from corrupted storage');
+    assert.ok(recovered.offers.length >= 12, 'Should recover seed offers from corrupted storage');
+    const persisted = JSON.parse(backing.get(Store.STORAGE_KEY));
+    assert.strictEqual(persisted.members.length, 5, 'Should overwrite corrupted storage with valid seed state');
+
+    // Attempt to cancel an already Completed booking (BK-1000 belongs to Diya m2)
+    const cancelCompleted = Store.cancelBooking(recovered, {
+      bookingId: 'BK-1000',
+      actorId: 'm2',
+      nowMs: baseNow
+    });
+    assert.strictEqual(cancelCompleted.ok, false);
+    assert.strictEqual(cancelCompleted.code, 'INVALID_STATUS');
+  }
+
   console.log('ALL SKILLSWAP STORE TESTS PASSED!');
 }
 

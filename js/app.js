@@ -15,6 +15,7 @@
   // Modal state
   let modalOfferId = null;
   let selectedSlotId = null;
+  let lastFocusedElement = null;
 
   // Mentor form pending slots (ISO strings)
   let pendingSlots = [];
@@ -655,6 +656,7 @@
 
     if (sortedSlots.length === 0) {
       dom.modalSlotsList.innerHTML = `<p style="color: var(--text-muted);">No slots configured for this offer.</p>`;
+      dom.confirmBookingBtn.disabled = true;
       return;
     }
 
@@ -674,7 +676,7 @@
         }
 
         return `
-          <button type="button" class="slot-option ${isSelected ? 'selected' : ''} ${isUnavailable ? 'is-unavailable' : ''}" data-slot-id="${escapeHtml(slot.id)}">
+          <button type="button" class="slot-option ${isSelected ? 'selected' : ''} ${isUnavailable ? 'is-unavailable' : ''}" data-slot-id="${escapeHtml(slot.id)}" aria-disabled="${isUnavailable}" aria-pressed="${isSelected}">
             <div>
               <div class="slot-option-time">${escapeHtml(formatTimeRange(slot.startTime, offer.duration))}</div>
               <div class="slot-option-sub">${escapeHtml(formatRelativeHint(slot.startTime, now))}</div>
@@ -684,6 +686,13 @@
         `;
       })
       .join('');
+
+    const selectedSlot = sortedSlots.find((s) => s.id === selectedSlotId);
+    const isSelectedUnavailable =
+      !selectedSlot ||
+      Boolean(selectedSlot.booked) ||
+      new Date(selectedSlot.startTime).getTime() <= now;
+    dom.confirmBookingBtn.disabled = isSelectedUnavailable;
   }
 
   function openBookingModal(offerId) {
@@ -691,6 +700,7 @@
     const offer = state.offers.find((o) => o.id === offerId);
     if (!offer) return;
 
+    lastFocusedElement = document.activeElement;
     modalOfferId = offerId;
     dom.bookingModalError.hidden = true;
     dom.bookingModalError.textContent = '';
@@ -706,13 +716,17 @@
 
     renderBookingModal();
     dom.bookingModal.hidden = false;
-    dom.confirmBookingBtn.disabled = false;
+    dom.closeBookingModalBtn.focus();
   }
 
   function closeBookingModal() {
     modalOfferId = null;
     selectedSlotId = null;
     dom.bookingModal.hidden = true;
+    if (lastFocusedElement && typeof lastFocusedElement.focus === 'function') {
+      lastFocusedElement.focus();
+    }
+    lastFocusedElement = null;
   }
 
   function switchTab(tabName) {
