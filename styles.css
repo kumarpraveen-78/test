@@ -1402,27 +1402,44 @@ body {
 
 .thumbs-up-pop {
   position: fixed;
-  z-index: 90;
+  z-index: 95;
   pointer-events: none;
-  font-size: 2rem;
+  font-size: 5.5rem;
   line-height: 1;
-  transform: translate(-50%, -50%) scale(0.6);
-  animation: thumbsUpFloat 0.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  filter: drop-shadow(0 12px 24px rgba(15, 23, 42, 0.28));
+  transform: translate(-50%, -50%) scale(0.4);
+  animation: thumbsUpFloat 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
 @keyframes thumbsUpFloat {
   0% {
     opacity: 0;
-    transform: translate(-50%, -20%) scale(0.6);
+    transform: translate(-50%, -40%) scale(0.4);
   }
   25% {
     opacity: 1;
-    transform: translate(-50%, -70%) scale(1.2);
+    transform: translate(-50%, -50%) scale(1.22);
+  }
+  70% {
+    opacity: 1;
+    transform: translate(-50%, -52%) scale(1);
   }
   100% {
     opacity: 0;
-    transform: translate(-50%, -160%) scale(1);
+    transform: translate(-50%, -68%) scale(1.05);
   }
+}
+
+.alert-success-thumbs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.alert-success-thumbs .big-thumbs {
+  font-size: 2.4rem;
+  line-height: 1;
+  flex-shrink: 0;
 }
 
 /* Footer */

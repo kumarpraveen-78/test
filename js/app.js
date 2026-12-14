@@ -169,18 +169,17 @@
   }
 
   function showThumbsUpPop(anchorEl) {
-    if (!anchorEl) return;
-    const rect = anchorEl.getBoundingClientRect();
+    const rect = anchorEl ? anchorEl.getBoundingClientRect() : null;
     const pop = document.createElement('span');
     pop.className = 'thumbs-up-pop';
     pop.setAttribute('aria-hidden', 'true');
     pop.textContent = '👍';
-    pop.style.left = `${rect.left + rect.width / 2}px`;
-    pop.style.top = `${rect.top}px`;
+    pop.style.left = rect ? `${rect.left + rect.width / 2}px` : '50%';
+    pop.style.top = rect ? `${rect.top + rect.height / 2}px` : '50%';
     document.body.appendChild(pop);
     setTimeout(() => {
       if (pop.parentNode) pop.parentNode.removeChild(pop);
-    }, 950);
+    }, 1400);
   }
 
   function applyTheme(theme) {
@@ -898,10 +897,10 @@
       state = res.state;
       Store.saveState(state);
       dom.bookingModalError.hidden = true;
-      dom.bookingModalSuccess.textContent = `👍 ${res.message}`;
+      dom.bookingModalSuccess.innerHTML = `<div class="alert-success-thumbs"><span class="big-thumbs" aria-hidden="true">👍</span><span>${escapeHtml(res.message)}</span></div>`;
       dom.bookingModalSuccess.hidden = false;
       renderAll();
-      showThumbsUpPop(dom.confirmBookingBtn);
+      showThumbsUpPop(dom.bookingModal.querySelector('.modal-dialog'));
       showToast(`👍 ${res.message}`, 'success');
     });
 
