@@ -251,6 +251,7 @@
   function renderMarketplace() {
     const now = Date.now();
     const active = Store.getActiveMember(state);
+    const balance = Store.getMemberBalance(state, active.id);
     const items = Store.filterAndSortOffers(state, filters, now);
 
     dom.marketplaceMeta.textContent = `Showing ${items.length} of ${state.offers.length} skill offer${state.offers.length === 1 ? '' : 's'}`;
@@ -271,6 +272,7 @@
         const mentorColor = mentor ? mentor.color : '#4F46E5';
         const mentorInitials = mentor ? mentor.initials : offer.mentorName.slice(0, 2).toUpperCase();
         const isOwnOffer = offer.mentorId === active.id;
+        const hasInsufficientCredits = balance < offer.creditCost;
         const ratingDisplay =
           stats.ratingCount > 0
             ? `${stats.avgRating.toFixed(1)} <span class="rating-star" aria-hidden="true">&#9733;</span> (${stats.ratingCount})`
@@ -288,6 +290,8 @@
           actionBtnHtml = `<button type="button" class="btn btn-secondary btn-sm" disabled title="You cannot book your own offer">Your Offer</button>`;
         } else if (stats.isFullyBooked) {
           actionBtnHtml = `<button type="button" class="btn btn-secondary btn-sm" disabled title="No future slots available">Fully Booked</button>`;
+        } else if (hasInsufficientCredits) {
+          actionBtnHtml = `<button type="button" class="btn btn-secondary btn-sm" disabled title="Insufficient credits: need ${escapeHtml(formatCredits(offer.creditCost))}, balance is ${escapeHtml(formatCredits(balance))}">Insufficient Credits</button>`;
         } else {
           actionBtnHtml = `<button type="button" class="btn btn-primary btn-sm js-open-booking" data-offer-id="${escapeHtml(offer.id)}">Book Session</button>`;
         }
