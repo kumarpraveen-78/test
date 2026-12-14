@@ -26,7 +26,6 @@
     navMemberAvatar: document.getElementById('navMemberAvatar'),
     themeToggle: document.getElementById('themeToggle'),
     themeLabel: document.getElementById('themeLabel'),
-    resetDemoBtn: document.getElementById('resetDemoBtn'),
     heroStats: document.getElementById('heroStats'),
 
     tabBtns: Array.from(document.querySelectorAll('.tab-btn')),
@@ -804,24 +803,6 @@
       state.theme = state.theme === 'dark' ? 'light' : 'dark';
       Store.saveState(state);
       applyTheme(state.theme);
-    });
-
-    // Reset Demo Data
-    dom.resetDemoBtn.addEventListener('click', () => {
-      const currentTheme = state.theme;
-      state = Store.resetState();
-      state.theme = currentTheme;
-      Store.saveState(state);
-      pendingSlots = [];
-      filters = { search: '', category: 'All', level: 'All', sortBy: 'default' };
-      dom.searchInput.value = '';
-      dom.categoryFilter.value = 'All';
-      dom.levelFilter.value = 'All';
-      dom.sortSelect.value = 'default';
-      dom.offerFormError.hidden = true;
-      closeBookingModal();
-      renderAll();
-      showToast('Demo data wiped and restored to initial seed state.', 'success');
     });
 
     // Tabs
