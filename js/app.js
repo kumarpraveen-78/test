@@ -26,6 +26,7 @@
     navMemberAvatar: document.getElementById('navMemberAvatar'),
     themeToggle: document.getElementById('themeToggle'),
     themeLabel: document.getElementById('themeLabel'),
+    resetDemoBtn: document.getElementById('resetDemoBtn'),
     heroStats: document.getElementById('heroStats'),
 
     tabBtns: Array.from(document.querySelectorAll('.tab-btn')),
@@ -264,7 +265,6 @@
   function renderMarketplace() {
     const now = Date.now();
     const active = Store.getActiveMember(state);
-    const balance = Store.getMemberBalance(state, active.id);
     const items = Store.filterAndSortOffers(state, filters, now);
 
     dom.marketplaceMeta.textContent = `Showing ${items.length} of ${state.offers.length} skill offer${state.offers.length === 1 ? '' : 's'}`;
@@ -285,7 +285,6 @@
         const mentorColor = mentor ? mentor.color : '#4F46E5';
         const mentorInitials = mentor ? mentor.initials : offer.mentorName.slice(0, 2).toUpperCase();
         const isOwnOffer = offer.mentorId === active.id;
-        const hasInsufficientCredits = balance < offer.creditCost;
         const ratingDisplay =
           stats.ratingCount > 0
             ? `${stats.avgRating.toFixed(1)} <span class="rating-star" aria-hidden="true">&#9733;</span> (${stats.ratingCount})`
@@ -303,8 +302,6 @@
           actionBtnHtml = `<button type="button" class="btn btn-secondary btn-sm" disabled title="You cannot book your own offer">Your Offer</button>`;
         } else if (stats.isFullyBooked) {
           actionBtnHtml = `<button type="button" class="btn btn-secondary btn-sm" disabled title="No future slots available">Fully Booked</button>`;
-        } else if (hasInsufficientCredits) {
-          actionBtnHtml = `<button type="button" class="btn btn-secondary btn-sm" disabled title="Insufficient credits: need ${escapeHtml(formatCredits(offer.creditCost))}, balance is ${escapeHtml(formatCredits(balance))}">Insufficient Credits</button>`;
         } else {
           actionBtnHtml = `<button type="button" class="btn btn-primary btn-sm js-open-booking" data-offer-id="${escapeHtml(offer.id)}">Book Session</button>`;
         }
@@ -669,7 +666,7 @@
 
     dom.bookingModalCategory.textContent = `${offer.category} • ${offer.level} • ${offer.duration} min`;
     dom.bookingModalTitle.textContent = offer.title;
-    dom.bookingModalMentor.textContent = `Mentor: ${offer.mentorName} • Cost: ${offer.creditCost} credit${offer.creditCost === 1 ? '' : 's'}`;
+    dom.bookingModalMentor.textContent = `Mentor: ${offer.mentorName} • Cost: ${formatCredits(offer.creditCost)}`;
 
     dom.modalLearnerStrip.innerHTML = `
       <span>Booking as: <strong>${escapeHtml(active.name)}</strong></span>
@@ -805,6 +802,24 @@
       applyTheme(state.theme);
     });
 
+    // Reset Demo Data
+    dom.resetDemoBtn.addEventListener('click', () => {
+      const currentTheme = state.theme;
+      state = Store.resetState();
+      state.theme = currentTheme;
+      Store.saveState(state);
+      pendingSlots = [];
+      filters = { search: '', category: 'All', level: 'All', sortBy: 'default' };
+      dom.searchInput.value = '';
+      dom.categoryFilter.value = 'All';
+      dom.levelFilter.value = 'All';
+      dom.sortSelect.value = 'default';
+      dom.offerFormError.hidden = true;
+      closeBookingModal();
+      renderAll();
+      showToast('Demo data wiped and restored to initial seed state.', 'success');
+    });
+
     // Tabs
     dom.tabBtns.forEach((btn) => {
       btn.addEventListener('click', () => switchTab(btn.dataset.tab));
@@ -891,8 +906,25 @@
       if (e.target === dom.bookingModal) closeBookingModal();
     });
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && !dom.bookingModal.hidden) {
+      if (dom.bookingModal.hidden) return;
+      if (e.key === 'Escape') {
         closeBookingModal();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const focusable = Array.from(
+          dom.bookingModal.querySelectorAll('button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])')
+        );
+        if (focusable.length === 0) return;
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (e.shiftKey && document.activeElement === first) {
+          e.preventDefault();
+          last.focus();
+        } else if (!e.shiftKey && document.activeElement === last) {
+          e.preventDefault();
+          first.focus();
+        }
       }
     });
 
